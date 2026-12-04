@@ -1,19 +1,24 @@
 local name = "rootfs";
 
-local bookworm_build(arch, dind) = [{
+local debootstrap_build(distro, arch, dind) = [{
     kind: "pipeline",
-    name: "bookworm-" + arch,
+    name: distro + "-" + arch,
 
     platform: {
         os: "linux",
         arch: arch
     },
+    trigger: {
+        event: {
+            exclude: [ "pull_request" ]
+        }
+    },
     steps: [
         {
             name: "bootstrap",
-            image: "debian:bookworm-slim",
+            image: "debian:" + distro + "-slim",
             commands: [
-                "./bootstrap/bootstrap-bookworm.sh " + arch
+                "./bootstrap/bootstrap-" + distro + ".sh " + arch
             ],
             privileged: true
         },
@@ -21,7 +26,7 @@ local bookworm_build(arch, dind) = [{
             name: "build",
             image: "docker:" + dind,
             commands: [
-                "./build.sh bookworm " + arch
+                "./build.sh " + distro + " " + arch
             ],
             volumes: [
                 {
@@ -34,7 +39,7 @@ local bookworm_build(arch, dind) = [{
             name: "test",
             image: "docker:" + dind,
             commands: [
-                "./test.sh bookworm " + arch
+                "./test.sh " + distro + " " + arch
             ],
             volumes: [
                 {
@@ -89,7 +94,7 @@ local bookworm_build(arch, dind) = [{
                 event: [ "tag" ]
             },
             commands: [
-                "./docker/push-bootstrap.sh bookworm " + arch
+                "./docker/push-bootstrap.sh " + distro + " " + arch
             ],
             volumes: [
                {
@@ -113,7 +118,7 @@ local bookworm_build(arch, dind) = [{
                 event: [ "tag" ]
             },
             commands: [
-                "./docker/push-platform.sh bookworm " + arch
+                "./docker/push-platform.sh " + distro + " " + arch
             ],
             volumes: [
                 {
@@ -135,11 +140,11 @@ local bookworm_build(arch, dind) = [{
                 },
                 timeout: "2m",
                 command_timeout: "2m",
-                target: "/home/artifact/repo/" + name + "/${DRONE_BUILD_NUMBER}-bookworm-" + arch,
+                target: "/home/artifact/repo/" + name + "/${DRONE_BUILD_NUMBER}-" + distro + "-" + arch,
                 source: [
                     "integration/log/*",
                     "log/*",
-                    "rootfs-bookworm-" + arch + ".tar.gz"
+                    "rootfs-" + distro + "-" + arch + ".tar.gz"
                 ]
             },
             when: {
@@ -178,6 +183,11 @@ local buster_build(arch, dind) = [{
     platform: {
         os: "linux",
         arch: arch
+    },
+    trigger: {
+        event: {
+            exclude: [ "pull_request" ]
+        }
     },
     steps: [
         {
@@ -307,11 +317,16 @@ local manifest(image, distro) = {
 buster_build("amd64", "20.10.21-dind") +
 buster_build("arm64", "20.10.21-dind") +
 buster_build("arm", "24.0.9-dind") +
-bookworm_build("amd64", "20.10.21-dind") +
-bookworm_build("arm64", "20.10.21-dind") +
-bookworm_build("arm", "24.0.9-dind") +
+debootstrap_build("bookworm", "amd64", "20.10.21-dind") +
+debootstrap_build("bookworm", "arm64", "20.10.21-dind") +
+debootstrap_build("bookworm", "arm", "24.0.9-dind") +
+debootstrap_build("trixie", "amd64", "20.10.21-dind") +
+debootstrap_build("trixie", "arm64", "20.10.21-dind") +
+debootstrap_build("trixie", "arm", "24.0.9-dind") +
 [
     manifest("platform", "buster"),
     manifest("platform", "bookworm"),
-    manifest("bootstrap", "bookworm")
+    manifest("platform", "trixie"),
+    manifest("bootstrap", "bookworm"),
+    manifest("bootstrap", "trixie")
 ]
