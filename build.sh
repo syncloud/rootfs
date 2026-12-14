@@ -14,10 +14,8 @@ apk add rsync sshpass
 ls -la
 device=rootfs
 
-sed '/allow-hotplug eth0/d' -i bootstrap/build/etc/network/interfaces 
-cat bootstrap/build/etc/network/interfaces
 docker image import $DIR/bootstrap/bootstrap.tar ${device}
-docker run -d --privileged -i --name ${device} -p 22:22 ${device} /sbin/init
+docker run -d --privileged -i --name ${device} -p 22:22 ${device} /bin/sh -c "sed -i '/allow-hotplug eth0/d' /etc/network/interfaces && exec /sbin/init"
 ./integration/wait-ssh.sh docker root syncloud 22
 
 cd ${DIR}

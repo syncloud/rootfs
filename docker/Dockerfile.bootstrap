@@ -1,2 +1,3 @@
 FROM bootstrap
+RUN systemctl mask ifup@eth0.service systemd-remount-fs.service
 CMD ["/sbin/init"]

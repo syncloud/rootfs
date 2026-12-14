@@ -1,3 +1,4 @@
 FROM rootfs
 RUN rm -f /lib/systemd/system/getty@.service
+RUN systemctl mask ifup@eth0.service systemd-remount-fs.service
 CMD ["/sbin/init"]
